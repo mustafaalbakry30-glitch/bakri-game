@@ -34,6 +34,7 @@
     .fill { height: 100%; width: 100%; transition: width 0.1s linear; }
     #heroFill { background: linear-gradient(90deg, #16a34a, #4ade80); }
     #bossFill { background: linear-gradient(90deg, #ea580c, #facc15); }
+    #chargeFill { background: linear-gradient(90deg, #0284c7, #38bdf8); }
 
     .stage-badge {
       background: rgba(10, 18, 34, 0.92);
@@ -49,13 +50,14 @@
       padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
 
-    /* Fixed physical directions regardless of RTL */
+    /* Force LTR physical layout so left is always left and right is always right */
     .pad {
       position: absolute; left: 14px; right: 14px; bottom: 14px;
+      direction: ltr;
       display: flex; justify-content: space-between; align-items: flex-end;
       pointer-events: none; z-index: 6;
     }
-    .cluster { display: flex; gap: 10px; pointer-events: auto; }
+    .cluster { display: flex; gap: 10px; pointer-events: auto; direction: ltr; }
     .ctrl {
       border: none; border-radius: 16px; color: #fff; font-weight: 900;
       display: flex; align-items: center; justify-content: center;
@@ -63,6 +65,7 @@
     }
     .ctrl:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,0.5); }
     .ctrl-fire { width: 114px; height: 70px; background: #dc2626; font-size: 20px; }
+    .ctrl-fire.charged { background: #0ea5e9; box-shadow: 0 0 18px rgba(56,189,248,0.85), 0 6px 0 rgba(0,0,0,0.5); }
     .ctrl-dir { width: 72px; height: 70px; background: #2563eb; font-size: 22px; }
     .ctrl-jump { width: 84px; height: 70px; background: #0284c7; font-size: 18px; }
 
@@ -73,7 +76,7 @@
     }
     .modal.hidden { display: none; }
     .modal h1 { margin: 0; font-size: 30px; color: #fbbf24; }
-    .modal p { margin: 0; max-width: 480px; color: #cbd5e1; line-height: 1.65; }
+    .modal p { margin: 0; max-width: 500px; color: #cbd5e1; line-height: 1.65; }
     .cta {
       background: #16a34a; color: #fff; border: none; border-radius: 14px;
       padding: 12px 28px; font-size: 18px; font-weight: 900; cursor: pointer;
@@ -95,6 +98,10 @@
     <div class="meter">
       <div class="meter-top"><span>بكري القرام</span><span id="heroHpHud">120</span></div>
       <div class="track"><div id="heroFill" class="fill"></div></div>
+      <div class="meter-top" style="margin-top:5px; margin-bottom:2px; font-size:11px; color:#7dd3fc;">
+        <span>شحن الأقواس</span><span id="chargeHud">0%</span>
+      </div>
+      <div class="track" style="height:6px;"><div id="chargeFill" class="fill" style="width:0%;"></div></div>
     </div>
   </div>
 
@@ -113,7 +120,7 @@
 
   <div id="modal" class="modal">
     <h1 id="modalTitle">مغامرة بكري القرام</h1>
-    <p id="modalDesc">ثلاث مراحل نارية: الصعلوك، اطرميزي، والزنجي المتنح. انقز فوق الأقواس، تفادى الطلقات المتعددة، واسمع التعليقات.</p>
+    <p id="modalDesc">الخصم يطير ويصعد وينزل! اقفز فوق الأقواس الزرقاء لشحن الضربة الخارقة وكسر درع الزعماء الثلاثة.</p>
     <button id="modalBtn" class="cta" type="button">بلّش المعركة</button>
   </div>
 </div>
@@ -130,8 +137,11 @@
   const bossFill = document.getElementById('bossFill');
   const heroHpHud = document.getElementById('heroHpHud');
   const heroFill = document.getElementById('heroFill');
+  const chargeHud = document.getElementById('chargeHud');
+  const chargeFill = document.getElementById('chargeFill');
   const stageBadge = document.getElementById('stageBadge');
   const soundToggle = document.getElementById('soundToggle');
+  const btnFire = document.getElementById('btnFire');
   const modal = document.getElementById('modal');
   const modalTitle = document.getElementById('modalTitle');
   const modalDesc = document.getElementById('modalDesc');
@@ -141,35 +151,35 @@
     {
       name: 'الصعلوك',
       baseFile: 'boss1',
-      maxHp: 120,
+      maxHp: 130,
       color: '#ef4444',
-      speed: 2.1,
-      jumpVel: -11.5,
-      jumpEvery: 2600,
-      fireEvery: 1250,
+      speed: 2.3,
+      flyAmp: 95,
+      flyFreq: 0.0026,
+      fireEvery: 1200,
       spreadCount: 3,
       archCount: 2,
       quotes: [
         'شكو جاي يا بكري؟',
         'اليوم إلا أخليك بلا تفل!',
-        'خلي نشوف مراجلك!',
+        'أطير فوك راسك وأدوسك!',
         'لا تظن تفلت من إيدي!'
       ]
     },
     {
       name: 'اطرميزي',
       baseFile: 'boss2',
-      maxHp: 165,
+      maxHp: 175,
       color: '#a855f7',
-      speed: 2.6,
-      jumpVel: -13.0,
-      jumpEvery: 2150,
-      fireEvery: 1020,
+      speed: 2.9,
+      flyAmp: 125,
+      flyFreq: 0.0033,
+      fireEvery: 980,
       spreadCount: 4,
       archCount: 3,
       quotes: [
         'اليوم أخلّيك عبرة!',
-        'وين رايح يا أبو القرام؟',
+        'شوف الطيران على أصوله!',
         'هسه أفرّغ عليك المخزن!',
         'ع بالك لعبة هاي؟'
       ]
@@ -177,17 +187,17 @@
     {
       name: 'الزنجي المتنح',
       baseFile: 'boss3',
-      maxHp: 210,
+      maxHp: 225,
       color: '#f97316',
-      speed: 3.1,
-      jumpVel: -14.2,
-      jumpEvery: 1750,
-      fireEvery: 820,
+      speed: 3.4,
+      flyAmp: 150,
+      flyFreq: 0.004,
+      fireEvery: 790,
       spreadCount: 5,
       archCount: 4,
       quotes: [
         'ما يوكّفني أحد!',
-        'أدوسك دوس اليوم!',
+        'أدوسك دوس من السما!',
         'احسب حسابك يا بكري!',
         'خلصت السوالف!'
       ]
@@ -197,14 +207,14 @@
   const HERO_QUOTES = {
     start: ['يلا بينا يا معود!', 'اليوم نكسر راسهم!', 'جاهز للطلايب!'],
     fire: ['هاك هاي!', 'تستاهل!', 'خذلك وحدة!', 'على راسك!'],
+    superFire: ['ضربة قرامية خارقة!', 'انكسر درعك!', 'خذ هاي من الأقواس!'],
     jump: ['هوووب!', 'فوك القوس!', 'طرت عنهم!', 'ما تصيدني!'],
     hit: ['أوف! عورني!', 'ولك شبيك؟!', 'لا تغدر!', 'بعدني واكف!'],
-    archClear: ['عدينا القوس!', 'شوف الخفة!', 'بالشعر عدت!'],
+    archCharge: ['انشحن القوس!', 'قربت الخارقة!', 'كمل الأقواس!'],
     lowHp: ['راح أروح بيها!', 'دير بالك يا بكري!', 'أريد نفس!'],
     kill: ['طاح حظك!', 'خلصنا من واحد!', 'كفو مني!']
   };
 
-  // Hardcoded assets with case-fallback (no UI editing)
   const bossAssets = STAGES.map((st) => {
     const exts = ['jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'webp', 'WEBP'];
     const entry = { img: new Image(), ready: false, idx: 0 };
@@ -213,15 +223,11 @@
       entry.img.src = `${st.baseFile}.${exts[entry.idx]}`;
     };
     entry.img.onload = () => { entry.ready = true; };
-    entry.img.onerror = () => {
-      entry.idx += 1;
-      tryLoad();
-    };
+    entry.img.onerror = () => { entry.idx += 1; tryLoad(); };
     tryLoad();
     return entry;
   });
 
-  // Rich Web Audio API sound effects
   let audioCtx = null;
   let soundEnabled = true;
 
@@ -255,22 +261,16 @@
 
   const SFX = {
     shoot() { tone(780, 0.07, 'square', 0.05, 320); },
+    superShoot() { tone(980, 0.14, 'sawtooth', 0.07, 220); tone(1320, 0.12, 'triangle', 0.05, null, 0.04); },
     jump() { tone(260, 0.14, 'triangle', 0.06, 620); },
-    archClear() { tone(520, 0.08, 'sine', 0.05, 780); tone(780, 0.09, 'sine', 0.04, 980, 0.06); },
+    archCharge() { tone(520, 0.08, 'sine', 0.055, 840); tone(840, 0.1, 'sine', 0.05, 1120, 0.06); },
     bossShot() { tone(240, 0.11, 'sawtooth', 0.045, 110); },
-    bossJump() { tone(180, 0.16, 'triangle', 0.055, 340); },
     hitBoss() { tone(440, 0.06, 'square', 0.045, 190); },
-    hitHero() { tone(190, 0.16, 'sawtooth', 0.075, 72); tone(120, 0.12, 'square', 0.04, 60, 0.05); },
+    hitHero() { tone(190, 0.16, 'sawtooth', 0.075, 72); },
     taunt() { tone(350, 0.06, 'sine', 0.035, 490); },
-    stageClear() {
-      [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.15, 'triangle', 0.065, null, i * 0.09));
-    },
-    victory() {
-      [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.07, null, i * 0.11));
-    },
-    gameOver() {
-      [340, 270, 210, 140].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.06, null, i * 0.12));
-    }
+    stageClear() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.15, 'triangle', 0.065, null, i * 0.09)); },
+    victory() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.07, null, i * 0.11)); },
+    gameOver() { [340, 270, 210, 140].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.06, null, i * 0.12)); }
   };
 
   soundToggle.addEventListener('click', () => {
@@ -279,7 +279,6 @@
     if (soundEnabled) SFX.taunt();
   });
 
-  // Viewport & Canvas
   let W = 1280, H = 720, groundY = 560;
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -288,21 +287,19 @@
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    groundY = Math.max(230, H - 112);
+    groundY = Math.max(240, H - 112);
   }
   window.addEventListener('resize', resize);
   resize();
 
-  // Game State
-  let mode = 'menu'; // 'menu' | 'playing' | 'transition' | 'victory' | 'gameover'
+  let mode = 'menu';
   let stageIdx = 0;
   let transitionTimer = null;
   let lastHeroShot = 0;
   let lastBossShot = 0;
-  let lastBossJump = 0;
   let lastBossQuote = 0;
-  let lastHeroQuote = 0;
   let shake = 0;
+  let archCharge = 0; // 0..100 (charged by jumping over arches)
 
   const hero = {
     x: 150, y: 0, w: 54, h: 74,
@@ -313,12 +310,11 @@
 
   const boss = {
     x: 900, y: 0, w: 150, h: 150,
-    vx: 0, vy: 0, hp: 120, maxHp: 120,
-    dir: -1, grounded: true,
+    hp: 120, maxHp: 120, dir: -1,
     quote: '', quoteUntil: 0
   };
 
-  let arches = []; // Semi-circular arch obstacles to jump over
+  let arches = [];
   let heroBullets = [];
   let enemyBullets = [];
   let sparks = [];
@@ -369,21 +365,18 @@
   }
 
   function clearTransition() {
-    if (transitionTimer) {
-      clearTimeout(transitionTimer);
-      transitionTimer = null;
-    }
+    if (transitionTimer) { clearTimeout(transitionTimer); transitionTimer = null; }
   }
 
   function buildArches(count) {
     arches = [];
-    const spanStart = Math.max(220, W * 0.24);
-    const spanEnd = Math.max(spanStart + 240, W * 0.78);
+    const spanStart = Math.max(200, W * 0.22);
+    const spanEnd = Math.max(spanStart + 240, W * 0.8);
     const step = (spanEnd - spanStart) / Math.max(1, count);
     for (let i = 0; i < count; i++) {
-      const r = Math.min(44, Math.max(28, W * 0.036));
+      const r = Math.min(44, Math.max(30, W * 0.036));
       const cx = spanStart + step * (i + 0.5);
-      arches.push({ cx, r, cleared: false });
+      arches.push({ cx, r, cooldownUntil: 0, gain: Math.ceil(100 / count) });
     }
   }
 
@@ -396,30 +389,23 @@
     heroBullets = [];
     enemyBullets = [];
     sparks = [];
+    archCharge = 0;
 
     hero.x = Math.max(50, W * 0.14);
     hero.y = groundY - hero.h;
-    hero.vx = 0;
-    hero.vy = 0;
-    hero.grounded = true;
-    hero.facing = 1;
+    hero.vx = 0; hero.vy = 0;
+    hero.grounded = true; hero.facing = 1;
     hero.invulnUntil = now + 600;
 
     boss.w = Math.min(168, Math.max(115, W * 0.15));
     boss.h = boss.w;
     boss.x = Math.max(hero.x + 240, W * 0.76 - boss.w * 0.5);
-    boss.y = groundY - boss.h;
-    boss.vx = 0;
-    boss.vy = 0;
-    boss.maxHp = st.maxHp;
-    boss.hp = st.maxHp;
+    boss.y = groundY - boss.h - st.flyAmp * 0.5;
+    boss.maxHp = st.maxHp; boss.hp = st.maxHp;
     boss.dir = -1;
-    boss.grounded = true;
 
     buildArches(st.archCount);
-
-    lastBossShot = now + 700;
-    lastBossJump = now + 1100;
+    lastBossShot = now + 650;
     sayBoss(now, st.quotes[0]);
     sayHero('start', now, true);
 
@@ -435,8 +421,7 @@
 
   function onBossDefeated(now) {
     if (mode !== 'playing') return;
-    heroBullets = [];
-    enemyBullets = [];
+    heroBullets = []; enemyBullets = [];
     spawnSparks(boss.x + boss.w / 2, boss.y + boss.h / 2, '#fbbf24', 28);
     sayHero('kill', now, true);
 
@@ -449,10 +434,7 @@
       modalDesc.textContent = `جايك ${nextName} بالمرحلة ${stageIdx + 2} من 3...`;
       modalBtn.textContent = 'ادخل فوراً';
       modal.classList.remove('hidden');
-
-      transitionTimer = setTimeout(() => {
-        if (mode === 'transition') initStage(stageIdx + 1);
-      }, 1700);
+      transitionTimer = setTimeout(() => { if (mode === 'transition') initStage(stageIdx + 1); }, 1700);
     } else {
       mode = 'victory';
       SFX.victory();
@@ -476,23 +458,25 @@
 
   modalBtn.addEventListener('click', () => {
     ensureAudio();
-    if (mode === 'transition' && stageIdx + 1 < STAGES.length) {
-      initStage(stageIdx + 1);
-    } else {
-      startRun();
-    }
+    if (mode === 'transition' && stageIdx + 1 < STAGES.length) initStage(stageIdx + 1);
+    else startRun();
   });
 
   function syncHud() {
     const st = STAGES[Math.min(stageIdx, STAGES.length - 1)];
     const bHp = Math.max(0, Math.ceil(boss.hp));
     const hHp = Math.max(0, Math.ceil(hero.hp));
+    const ch = Math.min(100, Math.round(archCharge));
     bossNameHud.textContent = st.name;
     bossHpHud.textContent = String(bHp);
     bossFill.style.width = `${(bHp / boss.maxHp) * 100}%`;
     heroHpHud.textContent = String(hHp);
     heroFill.style.width = `${(hHp / hero.maxHp) * 100}%`;
+    chargeHud.textContent = `${ch}%`;
+    chargeFill.style.width = `${ch}%`;
     stageBadge.textContent = `المرحلة ${stageIdx + 1} / ${STAGES.length} — ${st.name}`;
+    btnFire.classList.toggle('charged', ch >= 100);
+    btnFire.textContent = ch >= 100 ? 'خارقة!' : 'اضرب';
   }
 
   function spawnSparks(x, y, color, count) {
@@ -511,19 +495,16 @@
     const st = STAGES[stageIdx];
     const cx = boss.x + boss.w * 0.5;
     const cy = boss.y + boss.h * 0.55;
-    const targetX = hero.x + hero.w * 0.5;
-    const targetY = hero.y + hero.h * 0.5;
-    const baseAngle = Math.atan2(targetY - cy, targetX - cx);
-
-    const spread = 0.24;
+    const baseAngle = Math.atan2((hero.y + hero.h * 0.5) - cy, (hero.x + hero.w * 0.5) - cx);
+    const spread = 0.25;
     const half = (st.spreadCount - 1) / 2;
+
     for (let i = 0; i < st.spreadCount; i++) {
       const ang = baseAngle + (i - half) * spread;
-      const spd = 5.4 + stageIdx * 0.85;
+      const spd = 5.6 + stageIdx * 0.85;
       enemyBullets.push({
         x: cx, y: cy, r: 7,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
         color: i === Math.floor(st.spreadCount / 2) ? '#facc15' : st.color
       });
     }
@@ -532,26 +513,25 @@
   }
 
   function update(now) {
-    // Sparks always animate
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
       s.x += s.vx; s.y += s.vy; s.vy += 0.22; s.life -= 1;
       if (s.life <= 0) sparks.splice(i, 1);
     }
     if (shake > 0) shake *= 0.86;
-
     if (mode !== 'playing') return;
+
     const st = STAGES[stageIdx];
 
-    // Hero movement (strict physical left/right)
-    const speed = 5.6;
+    // Strict physical movement: Left = -1, Right = +1
+    const speed = 5.8;
     hero.vx = 0;
     if (keys.left) { hero.vx = -speed; hero.facing = -1; }
     if (keys.right) { hero.vx = speed; hero.facing = 1; }
     hero.x = Math.max(14, Math.min(W - hero.w - 14, hero.x + hero.vx));
 
     if (keys.jump && hero.grounded) {
-      hero.vy = -15.2;
+      hero.vy = -15.6;
       hero.grounded = false;
       SFX.jump();
       sayHero('jump', now);
@@ -565,15 +545,18 @@
       hero.grounded = true;
     }
 
-    // Arch obstacle collision & jump-over reward
+    // Arches: jumping over charges the super shot; touching low damages
     for (const ar of arches) {
-      const archRect = { x: ar.cx - ar.r * 0.65, y: groundY - ar.r * 0.75, w: ar.r * 1.3, h: ar.r * 0.75 };
-      if (!ar.cleared && hero.x > ar.cx + ar.r * 0.4 && hero.y + hero.h <= groundY - 8) {
-        ar.cleared = true;
-        SFX.archClear();
-        sayHero('archClear', now);
+      const overArch = Math.abs((hero.x + hero.w * 0.5) - ar.cx) < ar.r * 0.85 && (hero.y + hero.h) < groundY - ar.r * 0.55;
+      if (overArch && now > ar.cooldownUntil) {
+        ar.cooldownUntil = now + 2200;
+        archCharge = Math.min(100, archCharge + ar.gain);
+        SFX.archCharge();
+        spawnSparks(ar.cx, groundY - ar.r, '#38bdf8', 14);
+        sayHero(archCharge >= 100 ? 'superFire' : 'archCharge', now, true);
       }
-      if (overlap(hero, archRect) && now > hero.invulnUntil) {
+      const lowRect = { x: ar.cx - ar.r * 0.5, y: groundY - ar.r * 0.45, w: ar.r, h: ar.r * 0.45 };
+      if (overlap(hero, lowRect) && now > hero.invulnUntil) {
         hero.hp -= 8;
         hero.invulnUntil = now + 650;
         hero.vy = -9.5;
@@ -584,73 +567,70 @@
       }
     }
 
-    // Hero fire
+    // Hero attack (normal or charged super shot)
     if (keys.fire && now - lastHeroShot > 220) {
       lastHeroShot = now;
-      heroBullets.push({
-        x: hero.facing === 1 ? hero.x + hero.w : hero.x - 20,
-        y: hero.y + hero.h * 0.48,
-        w: 20, h: 8,
-        vx: hero.facing * 13.5
-      });
-      SFX.shoot();
-      if (Math.random() < 0.22) sayHero('fire', now);
+      const isSuper = archCharge >= 100;
+      if (isSuper) {
+        archCharge = 0;
+        heroBullets.push({
+          x: hero.facing === 1 ? hero.x + hero.w : hero.x - 46,
+          y: hero.y + hero.h * 0.25,
+          w: 46, h: 28,
+          vx: hero.facing * 15,
+          dmg: 42,
+          superShot: true
+        });
+        SFX.superShoot();
+        sayHero('superFire', now, true);
+      } else {
+        heroBullets.push({
+          x: hero.facing === 1 ? hero.x + hero.w : hero.x - 20,
+          y: hero.y + hero.h * 0.48,
+          w: 20, h: 8,
+          vx: hero.facing * 13.5,
+          dmg: 8,
+          superShot: false
+        });
+        SFX.shoot();
+        if (Math.random() < 0.2) sayHero('fire', now);
+      }
     }
 
-    // Boss patrol + vertical jumps
+    // Boss continuous flying: up & down wave + horizontal patrol
     boss.x += boss.dir * st.speed;
     const minX = Math.max(W * 0.42, hero.x + 120);
     const maxX = W - boss.w - 18;
     if (boss.x <= minX) { boss.x = minX; boss.dir = 1; }
     if (boss.x >= maxX) { boss.x = maxX; boss.dir = -1; }
 
-    if (now - lastBossJump > st.jumpEvery && boss.grounded) {
-      lastBossJump = now;
-      boss.vy = st.jumpVel;
-      boss.grounded = false;
-      SFX.bossJump();
-    }
-    boss.vy += 0.56;
-    boss.y += boss.vy;
-    if (boss.y >= groundY - boss.h) {
-      boss.y = groundY - boss.h;
-      boss.vy = 0;
-      boss.grounded = true;
-    }
+    const minFlyY = Math.max(92, groundY - boss.h - st.flyAmp * 1.45);
+    const maxFlyY = groundY - boss.h - 14;
+    const wave = (Math.sin(now * st.flyFreq + stageIdx) + 1) * 0.5;
+    boss.y = maxFlyY - wave * (maxFlyY - minFlyY);
 
-    // Boss multi-direction shots
     if (now - lastBossShot > st.fireEvery) {
       lastBossShot = now;
       fireBossPattern(now);
     }
 
-    // Hero bullets vs Boss
     for (let i = heroBullets.length - 1; i >= 0; i--) {
       const b = heroBullets[i];
       b.x += b.vx;
-      if (b.x < -50 || b.x > W + 50) { heroBullets.splice(i, 1); continue; }
+      if (b.x < -80 || b.x > W + 80) { heroBullets.splice(i, 1); continue; }
       if (overlap(b, boss)) {
-        boss.hp -= 12;
-        spawnSparks(b.x, b.y, '#38bdf8', 7);
-        heroBullets.splice(i, 1);
+        boss.hp -= b.dmg;
+        spawnSparks(b.x, b.y, b.superShot ? '#38bdf8' : '#fbbf24', b.superShot ? 20 : 7);
+        if (!b.superShot) heroBullets.splice(i, 1);
         SFX.hitBoss();
-        if (boss.hp <= 0) {
-          boss.hp = 0;
-          syncHud();
-          onBossDefeated(now);
-          return;
-        }
+        if (boss.hp <= 0) { boss.hp = 0; syncHud(); onBossDefeated(now); return; }
       }
     }
 
-    // Enemy bullets vs Hero
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const b = enemyBullets[i];
       b.x += b.vx; b.y += b.vy;
-      if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60) {
-        enemyBullets.splice(i, 1);
-        continue;
-      }
+      if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60) { enemyBullets.splice(i, 1); continue; }
       const bRect = { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 };
       if (overlap(bRect, hero) && now > hero.invulnUntil) {
         hero.hp -= 11;
@@ -660,12 +640,7 @@
         enemyBullets.splice(i, 1);
         SFX.hitHero();
         sayHero(hero.hp < 40 ? 'lowHp' : 'hit', now, true);
-        if (hero.hp <= 0) {
-          hero.hp = 0;
-          syncHud();
-          onHeroDefeated();
-          return;
-        }
+        if (hero.hp <= 0) { hero.hp = 0; syncHud(); onHeroDefeated(); return; }
       }
     }
 
@@ -675,35 +650,30 @@
   function drawBubble(text, cx, y, bg, border, fg) {
     ctx.save();
     ctx.font = 'bold 13px system-ui, sans-serif';
-    const padX = 12;
     const tw = ctx.measureText(text).width;
-    const bw = Math.min(W - 24, tw + padX * 2);
+    const bw = Math.min(W - 24, tw + 24);
     const bh = 28;
     const bx = Math.max(12, Math.min(W - bw - 12, cx - bw / 2));
-
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(bx, y, bw, bh, 9);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = fg;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + bw / 2, y + bh / 2 + 0.5);
     ctx.restore();
   }
 
-  function drawArches() {
+  function drawArches(now) {
     for (const ar of arches) {
+      const ready = now >= ar.cooldownUntil;
       ctx.save();
-      ctx.strokeStyle = ar.cleared ? '#22c55e' : '#38bdf8';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = ready ? '#38bdf8' : '#22c55e';
+      ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.arc(ar.cx, groundY, ar.r, Math.PI, 0, false);
       ctx.stroke();
+      ctx.fillStyle = ready ? '#7dd3fc' : '#86efac';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ready ? 'شحن' : 'مشحون', ar.cx, groundY - ar.r - 8);
       ctx.restore();
     }
   }
@@ -711,26 +681,14 @@
   function drawHero(now) {
     if (now < hero.invulnUntil && Math.floor(now / 70) % 2 === 0) return;
     const { x, y, w, h } = hero;
-
-    // Procedural hero only (no external image)
-    ctx.fillStyle = '#2563eb';
-    ctx.fillRect(x + 12, y + 34, w - 24, h - 34);
-
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(x + w / 2, y + 20, 16, 0, Math.PI * 2);
-    ctx.fill();
-
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(x + 12, y + 34, w - 24, h - 34);
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(x + w / 2, y + 20, 16, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#0f172a';
     const eyeOff = hero.facing === 1 ? 2 : -2;
     ctx.fillRect(x + w / 2 - 7 + eyeOff, y + 16, 4, 4);
     ctx.fillRect(x + w / 2 + 3 + eyeOff, y + 16, 4, 4);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('بكري القرام', x + w / 2, y - 10);
-
     if (hero.quote && now < hero.quoteUntil) {
       drawBubble(hero.quote, x + w / 2, y - 48, 'rgba(15,23,42,0.95)', '#38bdf8', '#e0f2fe');
     }
@@ -744,22 +702,13 @@
     if (boss.quote && now < boss.quoteUntil) {
       drawBubble(boss.quote, x + w / 2, y - 64, 'rgba(15,23,42,0.95)', '#f59e0b', '#fbbf24');
     }
-
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(st.name, x + w / 2, y - 10);
 
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 14);
-    ctx.clip();
-    if (asset && asset.ready) {
-      ctx.drawImage(asset.img, x, y, w, h);
-    } else {
-      ctx.fillStyle = st.color;
-      ctx.fillRect(x, y, w, h);
-    }
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.clip();
+    if (asset && asset.ready) ctx.drawImage(asset.img, x, y, w, h);
+    else { ctx.fillStyle = st.color; ctx.fillRect(x, y, w, h); }
     ctx.restore();
   }
 
@@ -767,33 +716,28 @@
     update(now);
 
     ctx.save();
-    if (shake > 0.5) {
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    }
+    if (shake > 0.5) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     ctx.clearRect(-20, -20, W + 40, H + 40);
 
-    // Ground
     ctx.fillStyle = '#0ea5e9';
     ctx.fillRect(0, groundY, W, 3);
 
-    drawArches();
+    drawArches(now);
     drawHero(now);
     drawBoss(now);
 
-    // Bullets
-    ctx.fillStyle = '#38bdf8';
-    for (const b of heroBullets) ctx.fillRect(b.x, b.y, b.w, b.h);
-
-    for (const b of enemyBullets) {
-      ctx.fillStyle = b.color;
+    for (const b of heroBullets) {
+      ctx.fillStyle = b.superShot ? '#38bdf8' : '#60a5fa';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.roundRect(b.x, b.y, b.w, b.h, b.superShot ? 10 : 4);
       ctx.fill();
     }
-
+    for (const b of enemyBullets) {
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+    }
     for (const s of sparks) {
-      ctx.fillStyle = s.color;
-      ctx.fillRect(s.x, s.y, 4, 4);
+      ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, 4, 4);
     }
 
     ctx.restore();
