@@ -7,475 +7,508 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100dvh;
-      background: #090c14; color: #fff; font-family: Tahoma, Arial, sans-serif;
-      overflow: hidden;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #070d1a; color: #fff; font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden; touch-action: none;
     }
-    #stageWrap {
-      position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      padding: 6px;
-    }
-    canvas {
-      width: 100%; height: 100%; max-width: 1200px; max-height: 760px;
-      border-radius: 14px; background: #111726; touch-action: none;
-      border: 2px solid rgba(255,255,255,0.12);
-    }
-    .hud {
-      position: fixed; top: 10px; left: 10px; right: 10px;
+    #wrap { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
+    canvas { display: block; width: 100%; height: 100%; background: #070d1a; }
+
+    .hud-top {
+      position: absolute; top: 10px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 10px; pointer-events: none; z-index: 10;
+      pointer-events: none; gap: 10px; z-index: 5;
     }
-    .panel {
-      background: rgba(10,14,24,0.86); border: 1.5px solid rgba(255,255,255,0.18);
-      border-radius: 12px; padding: 8px 12px; min-width: 195px;
+    .bar-box {
+      background: rgba(10, 18, 34, 0.85); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px; padding: 6px 10px; min-width: 150px; max-width: 34vw;
     }
-    .label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
-    .track { height: 13px; background: #262f45; border-radius: 999px; overflow: hidden; }
-    .fill { height: 100%; width: 100%; transition: width 0.1s linear; }
-    #heroFill { background: linear-gradient(90deg, #16a34a, #4ade80); }
-    #bossFill { background: linear-gradient(90deg, #dc2626, #fb923c); }
-    .stagePill {
-      background: rgba(245,158,11,0.18); border: 1.5px solid #f59e0b;
-      color: #fde68a; border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 13px;
+    .bar-label { font-size: 12px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .bar-track { width: 100%; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; transition: width 0.12s linear; }
+    #playerBar { background: #22c55e; }
+    #bossBar { background: #f97316; }
+
+    .stage-pill {
+      background: rgba(10, 18, 34, 0.9); border: 1.5px solid #f59e0b; color: #fbbf24;
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      white-space: nowrap;
     }
-    #audioBtn {
-      position: fixed; bottom: 126px; left: 14px; z-index: 16;
-      background: rgba(15,23,42,0.9); color: #fde68a; border: 1px solid #64748b;
-      border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+
+    #soundBtn {
+      position: absolute; left: 12px; bottom: 96px; z-index: 6;
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
+
+    /* RTL controls: Fire on left, Move+Jump on right */
     .controls {
-      position: fixed; bottom: 12px; left: 12px; right: 12px;
-      display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-end;
-      pointer-events: none; z-index: 15; direction: ltr;
+      position: absolute; left: 14px; right: 14px; bottom: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 6;
     }
-    .group { display: flex; gap: 12px; pointer-events: auto; align-items: center; }
-    .pad {
-      width: 82px; height: 82px; border-radius: 22px;
-      background: rgba(30,41,59,0.85); border: 2px solid rgba(255,255,255,0.28);
-      color: #fff; font-size: 28px; font-weight: 700;
+    .group { display: flex; gap: 10px; pointer-events: auto; }
+    .btn {
+      border: none; border-radius: 16px; color: #fff; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45);
     }
-    .pad.jump { background: rgba(37,99,235,0.9); font-size: 20px; width: 88px; }
-    .pad.fire { width: 108px; height: 96px; background: rgba(220,38,38,0.92); font-size: 22px; }
-    .modal {
-      position: fixed; inset: 0; background: rgba(5,8,15,0.9);
-      display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 30;
+    .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,0.45); }
+    .btn-fire { width: 112px; height: 68px; background: #dc2626; font-size: 20px; }
+    .btn-move { width: 72px; height: 68px; background: #2563eb; font-size: 22px; }
+    .btn-jump { width: 84px; height: 68px; background: #0284c7; font-size: 18px; }
+
+    .overlay {
+      position: absolute; inset: 0; background: rgba(4, 9, 20, 0.9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; text-align: center; padding: 20px; z-index: 10;
     }
-    .box {
-      max-width: 520px; width: 100%; background: #141b2d; border: 2px solid #334155;
-      border-radius: 18px; padding: 24px; text-align: center;
-    }
-    .box h1 { margin: 0 0 10px; color: #fbbf24; font-size: 26px; }
-    .box p { margin: 0 0 20px; color: #cbd5e1; line-height: 1.7; font-size: 15px; }
-    .goBtn {
-      background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border: 0;
-      border-radius: 14px; padding: 14px 30px; font-size: 18px; font-weight: 700; cursor: pointer;
+    .overlay.hidden { display: none; }
+    .overlay h1 { margin: 0; font-size: 30px; color: #fbbf24; }
+    .overlay p { margin: 0; max-width: 460px; color: #cbd5e1; line-height: 1.6; }
+    .primary-btn {
+      background: #16a34a; color: #fff; border: none; border-radius: 14px;
+      padding: 12px 28px; font-size: 18px; font-weight: 800; cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div id="stageWrap"><canvas id="c" width="1100" height="650"></canvas></div>
+<div id="wrap">
+  <canvas id="game"></canvas>
 
-  <div class="hud">
-    <div class="panel">
-      <div class="label"><span>بكري القرام</span><span id="heroHpTxt">100</span></div>
-      <div class="track"><div id="heroFill" class="fill"></div></div>
+  <div class="hud-top">
+    <div class="bar-box">
+      <div class="bar-label"><span id="bossHudName">الصعلوك</span><span id="bossHudHp">100</span></div>
+      <div class="bar-track"><div id="bossBar" class="bar-fill"></div></div>
     </div>
-    <div class="stagePill" id="stageTxt">المرحلة 1 / 3 — الصعلوك</div>
-    <div class="panel">
-      <div class="label"><span id="bossNameTxt">الصعلوك</span><span id="bossHpTxt">100%</span></div>
-      <div class="track"><div id="bossFill" class="fill"></div></div>
+
+    <div id="stagePill" class="stage-pill">المرحلة 1 / 3 — الصعلوك</div>
+
+    <div class="bar-box">
+      <div class="bar-label"><span>بكري القرام</span><span id="playerHudHp">100</span></div>
+      <div class="bar-track"><div id="playerBar" class="bar-fill"></div></div>
     </div>
   </div>
 
-  <button id="audioBtn" type="button">الصوت: شغّال</button>
+  <button id="soundBtn" type="button">الصوت: شغّال</button>
 
   <div class="controls">
     <div class="group">
-      <button class="pad" id="leftBtn" type="button">◀</button>
-      <button class="pad jump" id="jumpBtn" type="button">قفز</button>
-      <button class="pad" id="rightBtn" type="button">▶</button>
+      <button id="btnFire" class="btn btn-fire" type="button">اضرب</button>
     </div>
     <div class="group">
-      <button class="pad fire" id="fireBtn" type="button">اضرب</button>
+      <button id="btnLeft" class="btn btn-move" type="button">◀</button>
+      <button id="btnJump" class="btn btn-jump" type="button">قفز</button>
+      <button id="btnRight" class="btn btn-move" type="button">▶</button>
     </div>
   </div>
 
-  <div class="modal" id="modal">
-    <div class="box">
-      <h1 id="mTitle">مغامرة بكري القرام</h1>
-      <p id="mDesc">المواجهة: الصعلوك ← اطرميزي ← الزنجي المتنح.<br/>الحركة والقفز على اليمين، والضرب على اليسار.</p>
-      <button class="goBtn" id="mBtn" type="button">بلّش المعركة</button>
-    </div>
+  <div id="overlay" class="overlay">
+    <h1 id="overlayTitle">مغامرة بكري القرام</h1>
+    <p id="overlayDesc">اهزم الزعماء الثلاثة بالترتيب: الصعلوك، اطرميزي، والزنجي المتنح.</p>
+    <button id="startBtn" class="primary-btn" type="button">بلّش المعركة</button>
   </div>
+</div>
 
-  <script>
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    const FLOOR_Y = 535;
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
 
-    const ui = {
-      heroFill: document.getElementById('heroFill'),
-      bossFill: document.getElementById('bossFill'),
-      heroHpTxt: document.getElementById('heroHpTxt'),
-      bossHpTxt: document.getElementById('bossHpTxt'),
-      bossNameTxt: document.getElementById('bossNameTxt'),
-      stageTxt: document.getElementById('stageTxt'),
-      modal: document.getElementById('modal'),
-      mTitle: document.getElementById('mTitle'),
-      mDesc: document.getElementById('mDesc'),
-      mBtn: document.getElementById('mBtn'),
-      audioBtn: document.getElementById('audioBtn')
-    };
+  const bossHudName = document.getElementById('bossHudName');
+  const bossHudHp = document.getElementById('bossHudHp');
+  const bossBar = document.getElementById('bossBar');
+  const playerHudHp = document.getElementById('playerHudHp');
+  const playerBar = document.getElementById('playerBar');
+  const stagePill = document.getElementById('stagePill');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayDesc = document.getElementById('overlayDesc');
+  const startBtn = document.getElementById('startBtn');
+  const soundBtn = document.getElementById('soundBtn');
 
-    const sfx = (() => {
-      let ac = null, on = true;
-      function ctxAudio() {
-        if (!on) return null;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        if (!ac) ac = new AC();
-        if (ac.state === 'suspended') ac.resume();
-        return ac;
-      }
-      function hit() {
-        const c = ctxAudio(); if (!c) return;
-        const t = c.currentTime;
-        const o = c.createOscillator(), g = c.createGain();
-        o.type = 'square';
-        o.frequency.setValueAtTime(240, t);
-        o.frequency.exponentialRampToValueAtTime(52, t + 0.11);
-        g.gain.setValueAtTime(0.18, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.13);
-      }
-      function scream() {
-        const c = ctxAudio(); if (!c) return;
-        const t = c.currentTime;
-        const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
-        o1.type = 'sawtooth'; o2.type = 'square';
-        const base = 540 + Math.random() * 240;
-        o1.frequency.setValueAtTime(base, t);
-        o1.frequency.linearRampToValueAtTime(base * 1.45, t + 0.09);
-        o1.frequency.exponentialRampToValueAtTime(220, t + 0.42);
-        o2.frequency.setValueAtTime(base * 0.5, t);
-        o2.frequency.exponentialRampToValueAtTime(140, t + 0.42);
-        g.gain.setValueAtTime(0.22, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
-        o1.connect(g); o2.connect(g); g.connect(c.destination);
-        o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45);
-      }
-      function hurt() {
-        const c = ctxAudio(); if (!c) return;
-        const t = c.currentTime;
-        const o = c.createOscillator(), g = c.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(170, t);
-        o.frequency.exponentialRampToValueAtTime(40, t + 0.22);
-        g.gain.setValueAtTime(0.24, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.25);
-      }
-      return {
-        hit, scream, hurt,
-        toggle() { on = !on; ui.audioBtn.textContent = on ? 'الصوت: شغّال' : 'الصوت: مطفي'; }
-      };
-    })();
-    ui.audioBtn.onclick = () => sfx.toggle();
+  const BOSSES = [
+    { name: 'الصعلوك', quote: 'شكو جاي يا بكري؟', file: 'boss1.jpg', maxHp: 100, color: '#ef4444', speed: 1.8, fireRate: 1350 },
+    { name: 'اطرميزي', quote: 'اليوم أخلّيك عبرة!', file: 'boss2.jpg', maxHp: 140, color: '#a855f7', speed: 2.3, fireRate: 1100 },
+    { name: 'الزنجي المتنح', quote: 'ما يوكّفني أحد!', file: 'boss3.jpg', maxHp: 180, color: '#f97316', speed: 2.7, fireRate: 900 }
+  ];
 
-    function loadSmartImage(baseName) {
-      const exts = ['jpg', 'jpeg', 'png', 'webp'];
-      const img = new Image();
-      let i = 0;
-      function tryNext() {
-        if (i >= exts.length) return;
-        img.src = `${baseName}.${exts[i++]}`;
-      }
-      img.onerror = tryNext;
-      tryNext();
-      return img;
+  const bossImages = BOSSES.map((b) => {
+    const img = new Image();
+    img.src = b.file;
+    return { img, loaded: false, init: (img.onload = function() { this._ok = true; }) };
+  });
+  bossImages.forEach((entry) => {
+    entry.img.addEventListener('load', () => { entry.loaded = true; });
+    entry.img.addEventListener('error', () => { entry.loaded = false; });
+  });
+
+  // Web Audio API simple SFX
+  let audioCtx = null;
+  let soundOn = true;
+  function playTone(freq, duration = 0.09, type = 'square') {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = 0.06;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? 'الصوت: شغّال' : 'الصوت: مطفي';
+  });
+
+  let W = 1280, H = 720, groundY = 580;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    groundY = Math.max(240, H - 110);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let state = 'menu'; // 'menu' | 'playing' | 'stage_clear' | 'victory' | 'gameover'
+  let stageIndex = 0;
+  let transitionTimer = null;
+  let lastBossShot = 0;
+  let lastPlayerShot = 0;
+
+  const player = {
+    x: 160, y: 0, w: 54, h: 74, vx: 0, vy: 0,
+    hp: 100, maxHp: 100, grounded: false, facing: 1
+  };
+
+  const boss = {
+    x: 0, y: 0, w: 150, h: 150, vx: 0,
+    hp: 100, maxHp: 100, dir: -1
+  };
+
+  let playerBullets = [];
+  let enemyBullets = [];
+
+  const input = { left: false, right: false, jump: false, fire: false };
+
+  function bindHold(el, key) {
+    const down = (e) => { e.preventDefault(); input[key] = true; };
+    const up = (e) => { e.preventDefault(); input[key] = false; };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+  bindHold(document.getElementById('btnLeft'), 'left');
+  bindHold(document.getElementById('btnRight'), 'right');
+  bindHold(document.getElementById('btnJump'), 'jump');
+  bindHold(document.getElementById('btnFire'), 'fire');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') input.jump = true;
+    if (e.key === 'f' || e.key === 'Enter') input.fire = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') input.jump = false;
+    if (e.key === 'f' || e.key === 'Enter') input.fire = false;
+  });
+
+  function clearTimers() {
+    if (transitionTimer) {
+      clearTimeout(transitionTimer);
+      transitionTimer = null;
     }
+  }
 
-    const bossSprites = [loadSmartImage('boss1'), loadSmartImage('boss2'), loadSmartImage('boss3')];
+  function setupStage(idx) {
+    clearTimers();
+    stageIndex = idx;
+    const cfg = BOSSES[stageIndex];
 
-    const STAGES = [
-      {
-        name: 'الصعلوك', hp: 120, speed: 1.5, cd: 1120, pSpeed: 5.4, color: '#ef4444',
-        intro: 'شكو جاي يا بكري؟',
-        screams: ['أخخخ راسي!', 'آه آه شبيك؟', 'فوت كلو يمعود!', 'على مهلك فوته!', 'آه العنيف!'],
-        ko: 'طاح حظ الصعلوك وانهزم!'
-      },
-      {
-        name: 'اطرميزي', hp: 165, speed: 2.1, cd: 900, pSpeed: 6.5, color: '#f97316',
-        intro: 'اني اطرميزي، لا تعيل!',
-        screams: ['أخخخ حلگي!', 'آه آه قوي!', 'فوت كلو بالزايد!', 'على مهلك فوته!', 'دكافي ولك!'],
-        ko: 'انكسر راس اطرميزي!'
-      },
-      {
-        name: 'الزنجي المتنح', hp: 220, speed: 2.7, cd: 700, pSpeed: 7.6, color: '#a855f7',
-        intro: 'أخرك اليوم يا بكري!',
-        screams: ['أخخخ ظهري!', 'آه العنيف!', 'فوت كلو عدل!', 'على مهلك فوته!', 'يا ساتر!'],
-        ko: 'ختمتها يا بكري القرام!'
-      }
-    ];
+    playerBullets = [];
+    enemyBullets = [];
 
-    const keys = {};
-    let mode = 'menu', stage = 0, hero = null, boss = null;
-    let shots = [], eShots = [], sparks = [], speech = null, dmgNums = [];
-    let lastShot = 0, lastEShot = 0, shake = 0;
+    player.x = Math.max(60, W * 0.16);
+    player.y = groundY - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
 
-    function setSpeech(text, ttl = 85) { speech = { text, ttl, max: ttl }; }
-    function addDmg(text, x, y, color) { dmgNums.push({ text, x, y, vy: -1.6, ttl: 42, color }); }
-    function addSparks(x, y, color, n = 10) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
-        sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, ttl: 26, color });
-      }
-    }
-    function syncHud() {
-      if (!hero || !boss) return;
-      ui.heroFill.style.width = Math.max(0, (hero.hp / hero.maxHp) * 100) + '%';
-      ui.heroHpTxt.textContent = Math.max(0, Math.ceil(hero.hp));
-      ui.bossFill.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
-      ui.bossHpTxt.textContent = Math.max(0, Math.round((boss.hp / boss.maxHp) * 100)) + '%';
-    }
+    boss.w = Math.min(170, Math.max(115, W * 0.15));
+    boss.h = boss.w;
+    boss.x = Math.max(player.x + 220, W * 0.75 - boss.w * 0.5);
+    boss.y = groundY - boss.h;
+    boss.maxHp = cfg.maxHp;
+    boss.hp = cfg.maxHp;
+    boss.dir = -1;
 
-    function startStage(idx, freshHero = false) {
-      stage = idx;
-      const cfg = STAGES[idx];
-      if (freshHero || !hero) {
-        hero = { x: 120, y: FLOOR_Y, w: 82, h: 118, vy: 0, hp: 100, maxHp: 100, inv: 0 };
-      } else {
-        hero.x = 120; hero.y = FLOOR_Y; hero.vy = 0; hero.hp = Math.min(hero.maxHp, hero.hp + 30); hero.inv = 35;
-      }
-      boss = { x: 820, y: FLOOR_Y - 190, w: 190, h: 190, hp: cfg.hp, maxHp: cfg.hp, dir: -1, flash: 0, wobble: 0 };
-      shots = []; eShots = []; sparks = []; dmgNums = [];
-      lastShot = 0; lastEShot = performance.now() + 650; shake = 0;
-      ui.stageTxt.textContent = `المرحلة ${idx + 1} / 3 — ${cfg.name}`;
-      ui.bossNameTxt.textContent = cfg.name;
-      setSpeech(cfg.intro, 110);
-      syncHud();
-    }
+    lastBossShot = performance.now() + 600;
+    state = 'playing';
+    overlay.classList.add('hidden');
+    syncHud();
+  }
 
-    function fireHero() {
-      if (mode !== 'play' || !hero) return;
-      const now = performance.now();
-      if (now - lastShot < 220) return;
-      lastShot = now;
-      shots.push({ x: hero.x + hero.w + 8, y: hero.y - hero.h * 0.52, r: 11, vx: 13.5 });
-      sfx.hit();
-    }
+  function startNewRun() {
+    player.hp = player.maxHp;
+    setupStage(0);
+  }
 
-    function hitBox(ax, ay, aw, ah, bx, by, bw, bh) {
-      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-    }
+  function handleBossDefeated() {
+    if (state !== 'playing') return;
+    state = 'stage_clear';
+    playerBullets = [];
+    enemyBullets = [];
+    playTone(660, 0.16, 'triangle');
 
-    function showModal(title, desc, btnText, fn) {
-      ui.mTitle.textContent = title;
-      ui.mDesc.textContent = desc;
-      ui.mBtn.textContent = btnText;
-      ui.mBtn.onclick = fn;
-      ui.modal.style.display = 'flex';
-    }
+    const defeatedName = BOSSES[stageIndex].name;
 
-    function update(now) {
-      if (mode !== 'play' || !hero || !boss) return;
-      const cfg = STAGES[stage];
+    if (stageIndex + 1 < BOSSES.length) {
+      const nextName = BOSSES[stageIndex + 1].name;
+      overlayTitle.textContent = `كفو! هزمت ${defeatedName}`;
+      overlayDesc.textContent = `جاري الانتقال إلى المرحلة ${stageIndex + 2} / 3 — ${nextName}...`;
+      startBtn.textContent = 'ادخل المرحلة التالية';
+      overlay.classList.remove('hidden');
 
-      let vx = 0;
-      if (keys['ArrowLeft'] || keys['KeyA']) vx = -6.5;
-      if (keys['ArrowRight'] || keys['KeyD']) vx = 6.5;
-      hero.x = Math.max(24, Math.min(canvas.width - boss.w - 90, hero.x + vx));
-
-      if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && hero.y >= FLOOR_Y - 1) hero.vy = -16;
-      hero.vy += 0.8; hero.y += hero.vy;
-      if (hero.y > FLOOR_Y) { hero.y = FLOOR_Y; hero.vy = 0; }
-      if (hero.inv > 0) hero.inv--;
-      if (keys['KeyJ'] || keys['Enter']) fireHero();
-
-      boss.y += boss.dir * cfg.speed;
-      if (boss.y < 120) { boss.y = 120; boss.dir = 1; }
-      if (boss.y > FLOOR_Y - boss.h - 10) { boss.y = FLOOR_Y - boss.h - 10; boss.dir = -1; }
-      if (boss.flash > 0) boss.flash--;
-      if (boss.wobble > 0) boss.wobble *= 0.88;
-      if (shake > 0) shake--;
-      if (speech && --speech.ttl <= 0) speech = null;
-
-      if (now - lastEShot >= cfg.cd) {
-        lastEShot = now;
-        const sx = boss.x, sy = boss.y + boss.h * 0.55;
-        const ang = Math.atan2((hero.y - hero.h * 0.5) - sy, (hero.x + hero.w * 0.5) - sx);
-        eShots.push({ x: sx, y: sy, r: 15, vx: Math.cos(ang) * cfg.pSpeed, vy: Math.sin(ang) * cfg.pSpeed, rot: 0 });
-      }
-
-      for (let i = shots.length - 1; i >= 0; i--) {
-        const s = shots[i]; s.x += s.vx;
-        if (hitBox(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2, boss.x, boss.y, boss.w, boss.h)) {
-          boss.hp -= 12; boss.flash = 8; boss.wobble = 14; shake = 7;
-          addSparks(s.x, s.y, '#facc15', 10);
-          addDmg('-12', s.x, s.y - 16, '#fde047');
-          if (Math.random() < 0.65) {
-            sfx.scream();
-            setSpeech(cfg.screams[Math.floor(Math.random() * cfg.screams.length)], 75);
-          }
-          shots.splice(i, 1); syncHud();
-          if (boss.hp <= 0) {
-            sfx.scream(); mode = 'pause';
-            if (stage < STAGES.length - 1) {
-              showModal('كفو يا بطل!', cfg.ko, 'المرحلة الجاية', () => { ui.modal.style.display = 'none'; mode = 'play'; startStage(stage + 1, false); });
-            } else {
-              showModal('مبروك! ختمت اللعبة', 'بكري القرام كسر راس الثلاثة!', 'العب من جديد', () => { ui.modal.style.display = 'none'; mode = 'play'; startStage(0, true); });
-            }
-            return;
-          }
-          continue;
+      transitionTimer = setTimeout(() => {
+        if (state === 'stage_clear') {
+          setupStage(stageIndex + 1);
         }
-        if (s.x > canvas.width + 50) shots.splice(i, 1);
-      }
+      }, 1500);
+    } else {
+      state = 'victory';
+      overlayTitle.textContent = 'مبروك يا بكري القرام!';
+      overlayDesc.textContent = 'أسقطت الزعماء الثلاثة: الصعلوك، اطرميزي، والزنجي المتنح.';
+      startBtn.textContent = 'العب من جديد';
+      overlay.classList.remove('hidden');
+    }
+  }
 
-      for (let i = eShots.length - 1; i >= 0; i--) {
-        const e = eShots[i]; e.x += e.vx; e.y += e.vy; e.rot += 0.18;
-        if (hero.inv <= 0 && hitBox(e.x - e.r, e.y - e.r, e.r * 2, e.r * 2, hero.x + 8, hero.y - hero.h + 8, hero.w - 16, hero.h - 12)) {
-          hero.hp -= 16; hero.inv = 45; shake = 12; sfx.hurt();
-          addSparks(hero.x + hero.w / 2, hero.y - hero.h / 2, '#f87171', 14);
-          addDmg('-16', hero.x + hero.w / 2, hero.y - hero.h - 14, '#fca5a5');
-          eShots.splice(i, 1); syncHud();
-          if (hero.hp <= 0) {
-            mode = 'pause';
-            showModal('خسرت يا بكري!', `وكّفك ${cfg.name}!`, 'إعادة المحاولة', () => { ui.modal.style.display = 'none'; mode = 'play'; startStage(0, true); });
-            return;
-          }
-          continue;
-        }
-        if (e.x < -60 || e.y < -60 || e.y > canvas.height + 60) eShots.splice(i, 1);
-      }
+  function handlePlayerDefeated() {
+    if (state !== 'playing') return;
+    clearTimers();
+    state = 'gameover';
+    playTone(170, 0.25, 'sawtooth');
+    overlayTitle.textContent = 'طاح حيلك يا بكري!';
+    overlayDesc.textContent = `خسرت أمام ${BOSSES[stageIndex].name}. جرّب مرة ثانية.`;
+    startBtn.textContent = 'إعادة المحاولة';
+    overlay.classList.remove('hidden');
+  }
 
-      for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.25; if (--p.ttl <= 0) sparks.splice(i, 1); }
-      for (let i = dmgNums.length - 1; i >= 0; i--) { const d = dmgNums[i]; d.y += d.vy; if (--d.ttl <= 0) dmgNums.splice(i, 1); }
+  startBtn.addEventListener('click', () => {
+    if (state === 'stage_clear' && stageIndex + 1 < BOSSES.length) {
+      setupStage(stageIndex + 1);
+    } else {
+      startNewRun();
+    }
+  });
+
+  function syncHud() {
+    const cfg = BOSSES[Math.min(stageIndex, BOSSES.length - 1)];
+    const hpVal = Math.max(0, Math.ceil(boss.hp));
+    const pHpVal = Math.max(0, Math.ceil(player.hp));
+    bossHudName.textContent = cfg.name;
+    bossHudHp.textContent = String(hpVal);
+    bossBar.style.width = `${(hpVal / boss.maxHp) * 100}%`;
+    playerHudHp.textContent = String(pHpVal);
+    playerBar.style.width = `${(pHpVal / player.maxHp) * 100}%`;
+    stagePill.textContent = `المرحلة ${stageIndex + 1} / ${BOSSES.length} — ${cfg.name}`;
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update(now) {
+    if (state !== 'playing') return;
+
+    const cfg = BOSSES[stageIndex];
+
+    // Player movement
+    const moveSpeed = 5.4;
+    player.vx = 0;
+    if (input.left) { player.vx = -moveSpeed; player.facing = -1; }
+    if (input.right) { player.vx = moveSpeed; player.facing = 1; }
+    player.x = Math.max(16, Math.min(W - player.w - 16, player.x + player.vx));
+
+    if (input.jump && player.grounded) {
+      player.vy = -14.5;
+      player.grounded = false;
+      playTone(420, 0.07, 'sine');
     }
 
-    function drawHeroCartoon(x, y, w, h) {
+    player.vy += 0.72;
+    player.y += player.vy;
+    if (player.y >= groundY - player.h) {
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.grounded = true;
+    }
+
+    // Player shoot
+    if (input.fire && now - lastPlayerShot > 240) {
+      lastPlayerShot = now;
+      playerBullets.push({
+        x: player.facing === 1 ? player.x + player.w : player.x - 18,
+        y: player.y + player.h * 0.48,
+        w: 18, h: 8, vx: player.facing * 12
+      });
+      playTone(760, 0.05, 'square');
+    }
+
+    // Boss patrol
+    boss.x += boss.dir * cfg.speed;
+    const minBossX = Math.max(W * 0.45, player.x + 120);
+    const maxBossX = W - boss.w - 20;
+    if (boss.x <= minBossX) { boss.x = minBossX; boss.dir = 1; }
+    if (boss.x >= maxBossX) { boss.x = maxBossX; boss.dir = -1; }
+    boss.y = groundY - boss.h;
+
+    // Boss shoot
+    if (now - lastBossShot > cfg.fireRate) {
+      lastBossShot = now;
+      enemyBullets.push({
+        x: boss.x - 16,
+        y: boss.y + boss.h * 0.55,
+        w: 18, h: 12, vx: -6.5
+      });
+    }
+
+    // Update player bullets
+    for (let i = playerBullets.length - 1; i >= 0; i--) {
+      const b = playerBullets[i];
+      b.x += b.vx;
+      if (b.x < -40 || b.x > W + 40) { playerBullets.splice(i, 1); continue; }
+      if (rectsOverlap(b, boss)) {
+        boss.hp -= 12;
+        playerBullets.splice(i, 1);
+        playTone(280, 0.05, 'triangle');
+        if (boss.hp <= 0) {
+          boss.hp = 0;
+          syncHud();
+          handleBossDefeated();
+          return;
+        }
+      }
+    }
+
+    // Update enemy bullets
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      const b = enemyBullets[i];
+      b.x += b.vx;
+      if (b.x < -40 || b.x > W + 40) { enemyBullets.splice(i, 1); continue; }
+      if (rectsOverlap(b, player)) {
+        player.hp -= 12;
+        enemyBullets.splice(i, 1);
+        playTone(150, 0.1, 'sawtooth');
+        if (player.hp <= 0) {
+          player.hp = 0;
+          syncHud();
+          handlePlayerDefeated();
+          return;
+        }
+      }
+    }
+
+    syncHud();
+  }
+
+  function drawHero() {
+    const { x, y, w, h } = player;
+    // Torso
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(x + 12, y + 34, w - 24, h - 34);
+    // Head
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + 20, 16, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + w / 2 - 7, y + 16, 4, 4);
+    ctx.fillRect(x + w / 2 + 3, y + 16, 4, 4);
+    // Label
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('بكري القرام', x + w / 2, y - 8);
+  }
+
+  function drawBoss() {
+    const cfg = BOSSES[stageIndex];
+    const asset = bossImages[stageIndex];
+    const { x, y, w, h } = boss;
+
+    // Speech bubble separate from name
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - 10, y - 62, w + 20, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(cfg.quote, x + w / 2, y - 42);
+
+    ctx.fillStyle = '#fff';
+    ctx.fillText(cfg.name, x + w / 2, y - 10);
+
+    if (asset && asset.loaded) {
       ctx.save();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x + w * 0.2, y + h * 0.72, w * 0.22, h * 0.28);
-      ctx.fillRect(x + w * 0.58, y + h * 0.72, w * 0.22, h * 0.28);
-      ctx.fillStyle = '#1d4ed8';
-      ctx.beginPath(); ctx.roundRect(x + w * 0.12, y + h * 0.38, w * 0.76, h * 0.38, 12); ctx.fill();
-      ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.moveTo(x + w * 0.5, y + h * 0.42);
-      ctx.lineTo(x + w * 0.58, y + h * 0.68);
-      ctx.lineTo(x + w * 0.42, y + h * 0.68);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#f5cfa0';
-      ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.22, w * 0.28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#111827';
-      ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.15, w * 0.29, Math.PI, 0); ctx.fill();
-      ctx.fillRect(x + w * 0.54, y + h * 0.2, 6, 6);
-      ctx.fillRect(x + w * 0.36, y + h * 0.2, 6, 6);
-      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x + w * 0.52, y + h * 0.29, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.roundRect(x, y, w, h, 14);
+      ctx.clip();
+      ctx.drawImage(asset.img, x, y, w, h);
       ctx.restore();
+    } else {
+      ctx.fillStyle = cfg.color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 14);
+      ctx.fill();
     }
+  }
 
-    function drawPortrait(img, x, y, w, h, fallbackColor, title) {
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.clip();
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, x, y, w, h);
-      } else {
-        ctx.fillStyle = fallbackColor; ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Tahoma'; ctx.textAlign = 'center';
-        ctx.fillText(title, x + w / 2, y + h / 2 + 6);
-      }
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.stroke();
-    }
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
 
-    function drawBubble(text, cx, bottomY) {
-      ctx.save();
-      ctx.font = 'bold 20px Tahoma';
-      const padX = 18, bw = Math.max(120, ctx.measureText(text).width + padX * 2), bh = 42;
-      const bx = Math.max(16, Math.min(canvas.width - bw - 16, cx - bw / 2));
-      const by = bottomY - bh;
-      ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 1);
-      ctx.restore();
-    }
+    // Ground line
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(0, groundY, W, 3);
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      if (shake > 0) ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+    drawHero();
+    drawBoss();
 
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, FLOOR_Y, canvas.width, canvas.height - FLOOR_Y);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, FLOOR_Y, canvas.width, 4);
+    // Bullets
+    ctx.fillStyle = '#38bdf8';
+    for (const b of playerBullets) ctx.fillRect(b.x, b.y, b.w, b.h);
 
-      if (hero) {
-        ctx.save();
-        if (hero.inv > 0 && Math.floor(hero.inv / 4) % 2 === 0) ctx.globalAlpha = 0.45;
-        drawHeroCartoon(hero.x, hero.y - hero.h, hero.w, hero.h);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Tahoma'; ctx.textAlign = 'center';
-        ctx.fillText('بكري القرام', hero.x + hero.w / 2, hero.y - hero.h - 10);
-        ctx.restore();
-      }
+    ctx.fillStyle = '#fb923c';
+    for (const b of enemyBullets) ctx.fillRect(b.x, b.y, b.w, b.h);
 
-      if (boss) {
-        const cfg = STAGES[stage];
-        const bx = boss.x + (Math.random() - 0.5) * boss.wobble;
-        const by = boss.y + (Math.random() - 0.5) * boss.wobble;
-        drawPortrait(bossSprites[stage], bx, by, boss.w, boss.h, cfg.color, cfg.name);
-        if (boss.flash > 0) {
-          ctx.fillStyle = 'rgba(255,60,60,0.42)';
-          ctx.beginPath(); ctx.roundRect(bx, by, boss.w, boss.h, 20); ctx.fill();
-        }
-        ctx.fillStyle = '#fde68a'; ctx.font = 'bold 17px Tahoma'; ctx.textAlign = 'center';
-        ctx.fillText(cfg.name, bx + boss.w / 2, by - 10);
-        if (speech) drawBubble(speech.text, bx + boss.w / 2, by - 36);
-      }
+    update(now);
+    requestAnimationFrame(draw);
+  }
 
-      for (const s of shots) { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
-      for (const e of eShots) {
-        ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot);
-        ctx.fillStyle = '#fb923c'; ctx.fillRect(-e.r, -e.r * 0.6, e.r * 2, e.r * 1.2); ctx.restore();
-      }
-      for (const p of sparks) { ctx.globalAlpha = Math.max(0, p.ttl / 26); ctx.fillStyle = p.color; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); }
-      ctx.globalAlpha = 1;
-      for (const d of dmgNums) {
-        ctx.globalAlpha = Math.max(0, d.ttl / 42);
-        ctx.font = 'bold 22px Tahoma'; ctx.textAlign = 'center';
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(d.text, d.x, d.y);
-        ctx.fillStyle = d.color; ctx.fillText(d.text, d.x, d.y);
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
-    }
-
-    function beginGame() {
-      ui.modal.style.display = 'none';
-      mode = 'play';
-      startStage(0, true);
-    }
-    ui.mBtn.addEventListener('click', beginGame);
-    ui.mBtn.addEventListener('pointerup', beginGame);
-
-    window.addEventListener('keydown', e => { keys[e.code] = true; });
-    window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-    function bind(id, keyOrFn, tap = false) {
-      const el = document.getElementById(id);
-      const down = e => { e.preventDefault(); if (tap) keyOrFn(); else keys[keyOrFn] = true; };
-      const up = e => { e.preventDefault(); if (!tap) keys[keyOrFn] = false; };
-      el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    }
-    bind('leftBtn', 'ArrowLeft'); bind('rightBtn', 'ArrowRight'); bind('jumpBtn', 'ArrowUp'); bind('fireBtn', fireHero, true);
-
-    function loop(now) { update(now); draw(); requestAnimationFrame(loop); }
-    requestAnimationFrame(loop);
-  </script>
+  syncHud();
+  requestAnimationFrame(draw);
+})();
+</script>
 </body>
 </html>
