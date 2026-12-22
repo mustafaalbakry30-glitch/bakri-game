@@ -166,7 +166,7 @@
       baseFile: 'boss1',
       maxHp: 130,
       color: '#ef4444',
-      speed: 2.15,
+      speed: 2.35,
       flyAmp: 82,
       flyFreq: 0.0024,
       fireEvery: 1280,
@@ -186,7 +186,7 @@
       baseFile: 'boss2',
       maxHp: 175,
       color: '#a855f7',
-      speed: 2.65,
+      speed: 2.85,
       flyAmp: 105,
       flyFreq: 0.0029,
       fireEvery: 1060,
@@ -206,7 +206,7 @@
       baseFile: 'boss3',
       maxHp: 225,
       color: '#f97316',
-      speed: 3.1,
+      speed: 3.3,
       flyAmp: 128,
       flyFreq: 0.0034,
       fireEvery: 880,
@@ -503,12 +503,12 @@
     if (keys.right) { hero.vx = speed; hero.facing = 1; }
     hero.x = Math.max(10, Math.min(W - hero.w - 10, hero.x + hero.vx * dt));
 
-    // Lower jump so bullets can be dodged cleanly
+    // Short, snappy jump to weave through bullets
     if (keys.jump && hero.grounded) {
-      hero.vy = isMobile ? -11.2 : -12.4;
+      hero.vy = isMobile ? -8.4 : -9.4;
       hero.grounded = false; SFX.jump(); sayHero('jump', now);
     }
-    hero.vy += 0.68 * dt;
+    hero.vy += 0.78 * dt;
     hero.y += hero.vy * dt;
     if (hero.y >= groundY - hero.h) { hero.y = groundY - hero.h; hero.vy = 0; hero.grounded = true; }
 
@@ -531,18 +531,19 @@
       }
     }
 
-    // Boss flying + anti-corner-glitch guard
+    // Full-arena flying patrol so the boss never gets trapped in the right corner
+    const minX = 14;
+    const maxX = Math.max(minX + 40, W - boss.w - 14);
     boss.x += boss.dir * st.speed * scale * dt;
-    const minX = Math.max(W * 0.36, Math.min(W - boss.w - 14, hero.x + hero.w + 48));
-    const maxX = Math.max(minX + 20, W - boss.w - 12);
     if (boss.x <= minX) { boss.x = minX; boss.dir = 1; }
     if (boss.x >= maxX) { boss.x = maxX; boss.dir = -1; }
 
-    if (Math.abs(boss.x - boss.lastX) < 0.25) {
+    // Steer away if stuck for > 300ms
+    if (Math.abs(boss.x - boss.lastX) < 0.35) {
       boss.stuckMs += dt * 16.6667;
-      if (boss.stuckMs > 450) {
-        boss.dir *= -1;
-        boss.x = Math.max(minX, Math.min(maxX, (minX + maxX) * 0.5));
+      if (boss.stuckMs > 300) {
+        boss.dir = boss.x > W * 0.5 ? -1 : 1;
+        boss.x += boss.dir * 26;
         boss.stuckMs = 0;
       }
     } else {
