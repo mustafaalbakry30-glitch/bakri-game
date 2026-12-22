@@ -172,7 +172,14 @@
       fireEvery: 1280,
       spreadCount: 3,
       stationCount: 1,
-      quotes: ['شكو جاي يا بكري؟', 'خلصت طلقاتك لو بعد؟', 'اليوم إلا أخليك بلا تفل!']
+      quotes: [
+        'شكو جاي يا بكري؟',
+        'خلصت طلقاتك لو بعد؟',
+        'اليوم إلا أخليك بلا تفل!',
+        'تعال يم الشحن إذا بيك خير!',
+        'شوف وجهك شلون صار!',
+        'لا تظن تفلت من إيدي!'
+      ]
     },
     {
       name: 'اطرميزي',
@@ -185,7 +192,14 @@
       fireEvery: 1060,
       spreadCount: 4,
       stationCount: 2,
-      quotes: ['اليوم أخلّيك عبرة!', 'شوف الطيران على أصوله!', 'هسه أفرّغ عليك المخزن!']
+      quotes: [
+        'اليوم أخلّيك عبرة!',
+        'شوف الطيران على أصوله!',
+        'هسه أفرّغ عليك المخزن!',
+        'ع بالك لعبة هاي؟',
+        'وين رايح يا أبو القرام؟',
+        'اليوم أطلعك من الساحة!'
+      ]
     },
     {
       name: 'الزنجي المتنح',
@@ -198,19 +212,26 @@
       fireEvery: 880,
       spreadCount: 5,
       stationCount: 2,
-      quotes: ['ما يوكّفني أحد!', 'أدوسك دوس من السما!', 'احسب حسابك يا بكري!']
+      quotes: [
+        'ما يوكّفني أحد!',
+        'أدوسك دوس من السما!',
+        'احسب حسابك يا بكري!',
+        'خلصت السوالف!',
+        'حرامات بيك الرصاص!',
+        'اليوم تنكسر شوكتك!'
+      ]
     }
   ];
 
   const HERO_QUOTES = {
-    start: ['يلا بينا يا معود!', 'اليوم نكسر راسهم!', 'المخزون مليان!'],
-    fire: ['هاك هاي!', 'تستاهل!', 'خذلك وحدة!'],
-    empty: ['خلص المخزون! يم الشحن!', 'ما ضلت طلقة!'],
-    charged: ['انشحن +25%!', 'يلا نكمل!'],
-    jump: ['هوووب!', 'طرت عنهم!'],
-    hit: ['أوف! عورني!', 'ولك شبيك؟!'],
-    lowHp: ['راح أروح بيها!', 'دير بالك يا بكري!'],
-    kill: ['طاح حظك!', 'كفو مني!']
+    start: ['يلا بينا يا معود!', 'اليوم نكسر راسهم!', 'المخزون مليان!', 'جاهز للطلايب!'],
+    fire: ['هاك هاي!', 'تستاهل!', 'خذلك وحدة!', 'على راسك!', 'عاش إيدي!'],
+    empty: ['خلص المخزون! يم الشحن!', 'ما ضلت طلقة!', 'اركض اشحن 25%!', 'فلسنا من الرصاص!'],
+    charged: ['انشحن +25%!', 'يلا نكمل!', 'رجعنا للمعركة!', 'الآن تحمى!'],
+    jump: ['هوووب!', 'طرت عنهم!', 'عدينا الطلقة!', 'خفة بكري!'],
+    hit: ['أوف! عورني!', 'ولك شبيك؟!', 'لا تغدر!', 'بعدني واكف!'],
+    lowHp: ['راح أروح بيها!', 'دير بالك يا بكري!', 'أريد نفس!'],
+    kill: ['طاح حظك!', 'كفو مني!', 'خلصنا من واحد!', 'سلامات يا وحش!']
   };
 
   const bossAssets = STAGES.map((st) => {
@@ -289,7 +310,7 @@
   let shake = 0, ammo = MAX_AMMO;
 
   const hero = { x: 120, y: 0, w: 46, h: 64, vx: 0, vy: 0, hp: 120, maxHp: 120, grounded: false, facing: 1, invulnUntil: 0, quote: '', quoteUntil: 0 };
-  const boss = { x: 800, y: 0, w: 120, h: 120, hp: 130, maxHp: 130, dir: -1, quote: '', quoteUntil: 0 };
+  const boss = { x: 800, y: 0, w: 120, h: 120, hp: 130, maxHp: 130, dir: -1, lastX: 800, stuckMs: 0, quote: '', quoteUntil: 0 };
   let stations = [], heroBullets = [], enemyBullets = [], sparks = [];
   const keys = { left: false, right: false, jump: false, fire: false };
 
@@ -324,12 +345,12 @@
   function sayHero(cat, now, force = false) {
     if (!force && now < hero.quoteUntil) return;
     hero.quote = pick(HERO_QUOTES[cat] || HERO_QUOTES.fire);
-    hero.quoteUntil = now + 1450;
+    hero.quoteUntil = now + 1650;
     if (cat === 'hit' || cat === 'lowHp') SFX.taunt();
   }
   function sayBoss(now, customText = null) {
     boss.quote = customText || pick(STAGES[stageIdx].quotes);
-    boss.quoteUntil = now + 2100;
+    boss.quoteUntil = now + 2250;
     lastBossQuote = now;
   }
   function clearTransition() {
@@ -384,7 +405,7 @@
     boss.w = bossSize; boss.h = bossSize;
     boss.x = Math.max(hero.x + 120, W * 0.78 - boss.w * 0.5);
     boss.y = groundY - boss.h - st.flyAmp * 0.4;
-    boss.maxHp = st.maxHp; boss.hp = st.maxHp; boss.dir = -1;
+    boss.maxHp = st.maxHp; boss.hp = st.maxHp; boss.dir = -1; boss.lastX = boss.x; boss.stuckMs = 0;
 
     buildStations(st.stationCount);
     lastBossShot = now + 700;
@@ -463,7 +484,7 @@
       enemyBullets.push({ x: cx, y: cy, r: isMobile ? 5.5 : 7, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, color: i === Math.floor(st.spreadCount / 2) ? '#facc15' : st.color });
     }
     SFX.bossShot();
-    if (now - lastBossQuote > 3400) sayBoss(now);
+    if (now - lastBossQuote > 3200) sayBoss(now);
   }
 
   function update(now, dt) {
@@ -482,8 +503,9 @@
     if (keys.right) { hero.vx = speed; hero.facing = 1; }
     hero.x = Math.max(10, Math.min(W - hero.w - 10, hero.x + hero.vx * dt));
 
+    // Lower jump so bullets can be dodged cleanly
     if (keys.jump && hero.grounded) {
-      hero.vy = isMobile ? -13.4 : -15.2;
+      hero.vy = isMobile ? -11.2 : -12.4;
       hero.grounded = false; SFX.jump(); sayHero('jump', now);
     }
     hero.vy += 0.68 * dt;
@@ -502,18 +524,31 @@
         ammo -= 1;
         heroBullets.push({ x: hero.facing === 1 ? hero.x + hero.w : hero.x - 16, y: hero.y + hero.h * 0.48, w: isMobile ? 15 : 20, h: 7, vx: hero.facing * (isMobile ? 10.8 : 13.2), dmg: 11 });
         SFX.shoot();
-        if (Math.random() < 0.2) sayHero('fire', now);
+        if (Math.random() < 0.24) sayHero('fire', now);
       } else {
         SFX.dryFire();
         if (now - lastDryQuote > 1800) { lastDryQuote = now; sayHero('empty', now, true); }
       }
     }
 
+    // Boss flying + anti-corner-glitch guard
     boss.x += boss.dir * st.speed * scale * dt;
-    const minX = Math.max(W * 0.45, hero.x + (isMobile ? 75 : 120));
-    const maxX = W - boss.w - 12;
+    const minX = Math.max(W * 0.36, Math.min(W - boss.w - 14, hero.x + hero.w + 48));
+    const maxX = Math.max(minX + 20, W - boss.w - 12);
     if (boss.x <= minX) { boss.x = minX; boss.dir = 1; }
     if (boss.x >= maxX) { boss.x = maxX; boss.dir = -1; }
+
+    if (Math.abs(boss.x - boss.lastX) < 0.25) {
+      boss.stuckMs += dt * 16.6667;
+      if (boss.stuckMs > 450) {
+        boss.dir *= -1;
+        boss.x = Math.max(minX, Math.min(maxX, (minX + maxX) * 0.5));
+        boss.stuckMs = 0;
+      }
+    } else {
+      boss.stuckMs = 0;
+    }
+    boss.lastX = boss.x;
 
     const amp = st.flyAmp * scale;
     const minFlyY = Math.max(76, groundY - boss.h - amp * 1.25);
@@ -547,12 +582,13 @@
 
   function drawBubble(text, cx, y, bg, border, fg) {
     ctx.save();
-    ctx.font = `bold ${isMobile ? 11 : 13}px system-ui, sans-serif`;
-    const bw = Math.min(W - 20, ctx.measureText(text).width + 20);
-    const bh = isMobile ? 24 : 28;
-    const bx = Math.max(10, Math.min(W - bw - 10, cx - bw / 2));
+    const fontSize = isMobile ? 14 : 16;
+    ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+    const bw = Math.min(W - 16, ctx.measureText(text).width + 26);
+    const bh = isMobile ? 30 : 34;
+    const bx = Math.max(8, Math.min(W - bw - 8, cx - bw / 2));
     ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 9); ctx.fill(); ctx.stroke();
     ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + bw / 2, y + bh / 2 + 0.5);
     ctx.restore();
@@ -567,9 +603,9 @@
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(stStation.cx, groundY, stStation.r, Math.PI, 0, false); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ready ? '#7dd3fc' : '#cbd5e1';
-      ctx.font = `bold ${isMobile ? 9 : 11}px system-ui, sans-serif`;
+      ctx.font = `bold ${isMobile ? 10 : 12}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(ready ? 'شحن +25%' : 'إعادة شحن', stStation.cx, groundY - stStation.r - 7);
+      ctx.fillText(ready ? 'شحن +25%' : 'إعادة شحن', stStation.cx, groundY - stStation.r - 8);
       ctx.restore();
     }
   }
@@ -584,16 +620,16 @@
     const eyeOff = hero.facing === 1 ? 2 : -2;
     ctx.fillRect(x + w / 2 - headR * 0.45 + eyeOff, y + headR - 1, 3.5, 3.5);
     ctx.fillRect(x + w / 2 + headR * 0.15 + eyeOff, y + headR - 1, 3.5, 3.5);
-    ctx.fillStyle = '#e2e8f0'; ctx.font = `bold ${isMobile ? 11 : 13}px system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText('بكري القرام', x + w / 2, y - 8);
-    if (hero.quote && now < hero.quoteUntil) drawBubble(hero.quote, x + w / 2, y - (isMobile ? 38 : 46), 'rgba(15,23,42,0.95)', '#38bdf8', '#e0f2fe');
+    ctx.fillStyle = '#e2e8f0'; ctx.font = `bold ${isMobile ? 12 : 14}px system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('بكري القرام', x + w / 2, y - 9);
+    if (hero.quote && now < hero.quoteUntil) drawBubble(hero.quote, x + w / 2, y - (isMobile ? 46 : 54), 'rgba(15,23,42,0.96)', '#38bdf8', '#e0f2fe');
   }
 
   function drawBoss(now) {
     const st = STAGES[stageIdx], asset = bossAssets[stageIdx], { x, y, w, h } = boss;
-    if (boss.quote && now < boss.quoteUntil) drawBubble(boss.quote, x + w / 2, y - (isMobile ? 50 : 62), 'rgba(15,23,42,0.95)', '#f59e0b', '#fbbf24');
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${isMobile ? 11 : 13}px system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText(st.name, x + w / 2, y - 8);
+    if (boss.quote && now < boss.quoteUntil) drawBubble(boss.quote, x + w / 2, y - (isMobile ? 58 : 70), 'rgba(15,23,42,0.96)', '#f59e0b', '#fbbf24');
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${isMobile ? 12 : 14}px system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(st.name, x + w / 2, y - 9);
     ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.clip();
     if (asset && asset.ready) ctx.drawImage(asset.img, x, y, w, h);
     else { ctx.fillStyle = st.color; ctx.fillRect(x, y, w, h); }
